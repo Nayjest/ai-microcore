@@ -1,4 +1,5 @@
 """Base classes for LLM inference API clients."""
+
 import abc
 from dataclasses import dataclass
 from typing import Any
@@ -40,6 +41,7 @@ class BaseAIClient(abc.ABC):
     """
     Base class for LLM inference API clients.
     """
+
     aio: BaseAsyncAIClient
     """Async client instance."""
     config: Config
@@ -79,7 +81,10 @@ class BaseAIChatClient(BaseAIClient, abc.ABC):
         return [self._convert_message(m) for m in messages]
 
     def _convert_message(self, message: dict) -> dict | Any:
-        message["content"] = self._convert_message_content(message["content"])
+        if "content" in message and message["content"] is not None:
+            # Avoid mutating the caller-provided message dict
+            message = message.copy()
+            message["content"] = self._convert_message_content(message["content"])
         return message
 
     def _convert_message_content_part(
