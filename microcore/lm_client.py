@@ -79,8 +79,18 @@ class BaseAIChatClient(BaseAIClient, abc.ABC):
         return [self._convert_message(m) for m in messages]
 
     def _convert_message(self, message: dict) -> dict | Any:
-        message["content"] = self._convert_message_content(message["content"])
-        return message
+        # Shallow-copy so callers keep their original message dicts.
+        # Assistant messages that only contain tool_calls may omit `content`
+        # or set it to None; preserve both forms for the OpenAI Chat Completions
+        # format (and any other backend that accepts them).
+        msg = dict(message)
+        if "content" not in msg:
+            return msg
+        content = msg["content"]
+        if content is None:
+            return msg
+        msg["content"] = self._convert_message_content(content)
+        return msg
 
     def _convert_message_content_part(
         self,
