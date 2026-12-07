@@ -108,6 +108,15 @@ def unwrap_json_substring(
     )
 
 
+def _remove_ollama_key_artifacts(input_string: str) -> str:
+    """Remove Gemma's ``▁▁`` prefix from object keys, but not string values."""
+    return re.sub(
+        r'("(?:\\.|[^"\\])*")|▁▁(?="(?:\\.|[^"\\])*"\s*:)',
+        r"\1",
+        input_string,
+    )
+
+
 # pylint: disable=too-many-return-statements
 def fix_json(s: str) -> str:
     """
@@ -136,6 +145,8 @@ def fix_json(s: str) -> str:
     json_list_after = r"\s*((?=[\]\"\d])|(?=true)|(?=false)|(?=null))"
     json_before = rf"({json_obj_before}|{json_list_before})"
     json_after = rf"({json_obj_after}|{json_list_after})"
+
+    s = _remove_ollama_key_artifacts(s)
 
     try:
         comment = r"(//|\#)[^\n]*\n"
