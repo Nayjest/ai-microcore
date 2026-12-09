@@ -1,8 +1,10 @@
+import re
+
 import pytest
 
 import microcore as mc
 from microcore import use_logging, env, config
-from microcore.logging import LoggingConfig, _stream_log_end
+from microcore.logging import LoggingConfig, _format_request_log_str, _stream_log_end
 
 
 def test_logging():
@@ -31,6 +33,29 @@ def test_stream_logging():
     assert not config().CALLBACKS
     assert _stream_log_end not in env().llm_after_handlers
     assert 1 == len(env().llm_after_handlers)
+
+
+def _strip_ansi(text: str) -> str:
+    return re.sub(r"\x1b\[[0-9;]*m", "", text)
+
+
+def test_request_log_header_is_preserved(monkeypatch):
+    # allow running this test in isolation, without a configured .env
+    monkeypatch.setenv("USE_DOT_ENV", "")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    # text completion mode: header must not be overwritten by the prompt block
+    monkeypatch.setattr(config(), "CHAT_MODE", False)
+    text_out = _strip_ansi(
+        _format_request_log_str("The capital of France is", model="my-model")
+    )
+    assert text_out.startswith("Requesting LLM my-model:\n")
+    assert "The capital of France is" in text_out
+    # chat mode: header is still present
+    monkeypatch.setattr(config(), "CHAT_MODE", True)
+    chat_out = _strip_ansi(
+        _format_request_log_str([{"role": "user", "content": "hi"}], model="my-model")
+    )
+    assert chat_out.startswith("Requesting LLM my-model:\n")
 
 
 def _local_reply(_prompt, **_kwargs):
