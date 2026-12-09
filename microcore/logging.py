@@ -67,9 +67,9 @@ def _format_request_log_str(prompt, **kwargs) -> str:
             )
     else:
         lines = prepare_prompt(prompt).split("\n")
-        out = (
+        out += (
             LoggingConfig.PROMPT_COLOR
-            + (" " if LoggingConfig.DENSE else LoggingConfig.INDENT)
+            + ("" if LoggingConfig.DENSE else LoggingConfig.INDENT)
             + nl.join(lines)
             + LoggingConfig.COLOR_RESET
         )

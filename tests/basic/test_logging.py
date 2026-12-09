@@ -2,7 +2,7 @@ import pytest
 
 import microcore as mc
 from microcore import use_logging, env, config
-from microcore.logging import LoggingConfig, _stream_log_end
+from microcore.logging import LoggingConfig, _format_request_log_str, _stream_log_end
 
 
 def test_logging():
@@ -31,6 +31,13 @@ def test_stream_logging():
     assert not config().CALLBACKS
     assert _stream_log_end not in env().llm_after_handlers
     assert 1 == len(env().llm_after_handlers)
+
+
+def test_text_completion_request_log_has_header(monkeypatch):
+    monkeypatch.setattr(config(), "CHAT_MODE", False)
+    out = _format_request_log_str("The capital of France is", model="my-model")
+    assert "Requesting LLM" in out
+    assert "The capital of France is" in out
 
 
 def _local_reply(_prompt, **_kwargs):
