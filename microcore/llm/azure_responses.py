@@ -20,6 +20,8 @@ _RESPONSES_EXCLUDED_ARGS = frozenset({
     "callbacks",
     "deployment_id",
     "extra_body",
+    "max_tokens",
+    "max_completion_tokens",
 })
 
 
@@ -148,6 +150,10 @@ def prepare_responses_args(args: dict[str, Any]) -> dict[str, Any]:
         for key, value in args.items()
         if key not in _RESPONSES_EXCLUDED_ARGS
     }
+    # Output token limit under its Chat Completions names
+    limit = args.get("max_completion_tokens", args.get("max_tokens"))
+    if limit is not None:
+        responses_args.setdefault("max_output_tokens", limit)
     reasoning_effort = args.get("reasoning_effort", "medium")
     responses_args["reasoning"] = {"effort": reasoning_effort}
     responses_args["store"] = False
