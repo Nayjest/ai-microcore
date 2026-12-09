@@ -64,3 +64,18 @@ def test_parse():
         parse_json("")
     with pytest.raises(BadAIJsonAnswer):
         parse_json("}{")
+
+
+def test_parse_repairs_ollama_gemma_key_artifacts():
+    assert parse_json('{\n▁▁"name": "Ada",\n▁▁"active": true\n}') == {
+        "name": "Ada",
+        "active": True,
+    }
+    assert parse_json('{"outer": {▁▁"inner": 1}}') == {"outer": {"inner": 1}}
+
+
+def test_ollama_gemma_repair_preserves_artifacts_inside_string_values():
+    assert parse_json('{"text": "keep ▁▁\\"quoted\\" text", ▁▁"valid": true}') == {
+        "text": 'keep ▁▁"quoted" text',
+        "valid": True,
+    }
