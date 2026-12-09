@@ -37,8 +37,8 @@ current official documentation, never from memory.
 - **High-end** is the vendor's strongest general-purpose model, **mid-end** its balanced model, and
   **low-end** its cheapest capable model.
 - Keep each platform's current tier convention unless the vendor retired or renamed that line:
-  - OpenAI: the flagship, mid and small models of the newest generation (currently `gpt-6-astra`,
-    `gpt-6-sol`, `gpt-6-luna`).
+  - OpenAI: the flagship, mid and small models of the newest generation (currently `gpt-6.2-astra`,
+    `gpt-6.2-sol`, `gpt-6-luna`).
   - Anthropic: the latest Opus for high-end, the latest Sonnet for mid-end, and the latest Haiku
     for low-end. The maintainer prefers Opus over the Fable and Mythos lines for high-end.
   - Google AI Studio and Google Vertex AI use the same IDs: latest GA Pro for high-end, Flash for
