@@ -109,7 +109,8 @@ def unwrap_json_substring(
 
 
 def _remove_ollama_key_artifacts(input_string: str) -> str:
-    """Remove Gemma's ``▁▁`` prefix from object keys, but not string values."""
+    """Remove Gemma's ``▁▁`` prefix from object keys, but not string values.
+    Seen with Ollama gemma3n:e4b in June 2026 (#144); not reproducible as of Dec 2026."""
     return re.sub(
         r'("(?:\\.|[^"\\])*")|▁▁(?="(?:\\.|[^"\\])*"\s*:)',
         r"\1",
