@@ -173,6 +173,25 @@ def test_prepare_responses_args_respects_explicit_reasoning_effort():
     assert args["reasoning"] == {"effort": "low"}
 
 
+@pytest.mark.parametrize("name", ["max_tokens", "max_completion_tokens"])
+def test_prepare_responses_args_maps_output_token_limit(name):
+    args = prepare_responses_args({"model": "prod-luna", name: 200})
+    assert args["max_output_tokens"] == 200
+    assert "max_tokens" not in args
+    assert "max_completion_tokens" not in args
+
+
+def test_prepare_responses_args_explicit_max_output_tokens_wins():
+    args = prepare_responses_args(
+        {"model": "prod-luna", "max_tokens": 200, "max_output_tokens": 300}
+    )
+    assert args["max_output_tokens"] == 300
+
+
+def test_prepare_responses_args_without_token_limit():
+    assert "max_output_tokens" not in prepare_responses_args({"model": "prod-luna"})
+
+
 def test_prompt_to_responses_input():
     assert prompt_to_responses_input("hello", lambda p: []) == "hello"
     converted = prompt_to_responses_input(
