@@ -270,7 +270,13 @@ def llm(
             save_cache(cache_name, response)
     [h(response) for h in env().llm_after_handlers]
     if tries > 0:
-        setattr(response, "_retry_callback", lambda: llm(prompt, retries=tries - 1, **kwargs))
+
+        def retry():
+            if file_cache:
+                delete_cache(cache_name)
+            return llm(prompt, retries=tries - 1, file_cache=file_cache, **kwargs)
+
+        setattr(response, "_retry_callback", retry)
     if parse_json:
         parsing_params = parse_json if isinstance(parse_json, dict) else {}
         return response.parse_json(**parsing_params)

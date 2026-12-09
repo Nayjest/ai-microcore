@@ -83,3 +83,26 @@ def test_llm_with_parsing_json_and_retries(setup):
     assert mc.llm('{a=1-2}').parse_json(raise_errors=False) is False
 
     assert mc.llm('{a=1-2}', retries=2).parse_json(raise_errors=False) is False
+
+
+_replies = []
+
+
+def _next_reply(_prompt, **_kwargs):
+    return _replies.pop(0)
+
+
+def test_llm_retry_replaces_cached_response(setup, tmp_path, monkeypatch):
+    monkeypatch.setattr(mc.storage, "custom_path", str(tmp_path))
+    mc.configure(
+        USE_DOT_ENV=False,
+        LLM_API_TYPE=mc.ApiType.FUNCTION,
+        INFERENCE_FUNC=_next_reply,
+    )
+    _replies[:] = ["not json", '{"a": 1}']
+
+    first = mc.llm("question", retries=1, parse_json=True, file_cache=True)
+    second = mc.llm("question", retries=1, parse_json=True, file_cache=True)
+
+    assert first == second == {"a": 1}
+    assert not _replies
