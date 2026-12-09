@@ -189,7 +189,7 @@ def prompt_to_responses_input(
         )
     if not result:
         return ""
-    if len(result) == 1 and result[0]["role"] == "user":
+    if len(result) == 1 and result[0].get("role") == Role.USER:
         content = result[0]["content"]
         if isinstance(content, str):
             return content

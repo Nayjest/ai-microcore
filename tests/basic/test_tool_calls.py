@@ -54,6 +54,7 @@ from openai.types.responses.response import IncompleteDetails
 import microcore as mc
 from microcore import ToolCall, ToolDefinition, ToolResult
 from microcore.ai_func import ToolSet, ai_func
+from microcore.images import Image
 from microcore.llm.shared import ToolCallAccumulator, resolve_finish_reason
 
 from . import setup  # noqa
@@ -491,6 +492,41 @@ def test_openai_responses_portable_tool_round_trip(setup, mocker):
     }
 
 
+@pytest.mark.parametrize(
+    ("turn", "expected"),
+    [
+        (
+            mc.AssistantMsg("", tool_calls=[WEATHER_CALL]),
+            {
+                "type": "function_call",
+                "call_id": WEATHER_CALL.id,
+                "name": WEATHER_CALL.name,
+                "arguments": WEATHER_CALL.arguments,
+            },
+        ),
+        (
+            ToolResult(WEATHER_CALL, "Sunny"),
+            {
+                "type": "function_call_output",
+                "call_id": WEATHER_CALL.id,
+                "output": "Sunny",
+            },
+        ),
+    ],
+)
+def test_openai_responses_single_tool_item(setup, mocker, turn, expected):
+    create = mocker.patch(
+        "openai.resources.responses.Responses.create",
+        return_value=Response.model_construct(
+            output=[], status="completed", usage=None
+        ),
+    )
+
+    mc.llm([turn], use_responses_api=True)
+
+    assert create.call_args.kwargs["input"] == [expected]
+
+
 def test_openai_responses_api_stream(setup, mocker):
     completed = ResponseCompletedEvent.model_construct(
         type="response.completed",
@@ -861,6 +897,29 @@ def test_google_portable_tool_round_trip(google_config, mocker):
     assert function_response.id == "call_1"
     assert function_response.name == "get_weather"
     assert function_response.response == {"output": "Sunny"}
+
+
+def test_google_portable_tool_turn_preserves_multimodal_content(google_config, mocker):
+    create = mocker.patch(
+        "google.genai.models.Models.generate_content",
+        return_value=_google_response(text="It is sunny."),
+    )
+    image = Image(b"image bytes", mime_type="image/png")
+    assistant = mc.AssistantMsg(
+        [{"type": "text", "text": "Checking."}, image], tool_calls=[WEATHER_CALL]
+    )
+
+    mc.llm([mc.UserMsg("Check the weather"), assistant], tools=[WEATHER_TOOL])
+
+    turn = create.call_args.kwargs["contents"][1]
+    assert turn["role"] == "model"
+    text_part, image_part, call_part = turn["parts"]
+    assert text_part.text == "Checking."
+    assert image_part.inline_data.data == b"image bytes"
+    assert image_part.inline_data.mime_type == "image/png"
+    assert call_part.function_call.id == WEATHER_CALL.id
+    assert call_part.function_call.name == WEATHER_CALL.name
+    assert call_part.function_call.args == WEATHER_CALL.args
 
 
 @pytest.mark.parametrize(

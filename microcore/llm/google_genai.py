@@ -212,7 +212,7 @@ class GoogleClient(BaseAIChatClient):
         if role == Role.ASSISTANT and tool_calls:
             parts = []
             if message.get("content"):
-                parts.append(types.Part(text=str(message["content"])))
+                parts.extend(self._convert_message_content(message["content"]))
             parts.extend(
                 types.Part(
                     function_call=types.FunctionCall(
