@@ -59,8 +59,12 @@ async def main():
 asyncio.run(main())
 ```
 
-See [MCP](../../README.md#-mcp-model-context-protocol) in the README and the examples:
-[one-shot tool call](../../examples/mcp_1shot_deepwiki.py),
+For multiple configured servers, see
+[Discovering tools across MCP servers](../../README.md#discovering-tools-across-mcp-servers)
+to handle discovery failures before building the prompt.
+
+See the [MCP overview](../../README.md#-mcp-model-context-protocol) and the examples for a
+[one-shot tool call](../../examples/mcp_1shot_deepwiki.py) and an
 [agent loop](../../examples/mcp_agent_loop.py).
 
 ## Native tool calling

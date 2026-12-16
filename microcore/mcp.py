@@ -1,12 +1,12 @@
 import asyncio
 import logging
 import datetime
-from typing import Optional, Any, TYPE_CHECKING
+from typing import Iterable, Optional, Any, TYPE_CHECKING
 from dataclasses import dataclass, field
 from enum import Enum
+from urllib.parse import urlsplit
 
 import httpx
-import requests
 import mcp.types
 
 from .utils import ExtendedString, ConvertableToMessage
@@ -310,17 +310,18 @@ class MCPServer:
     auth: httpx.Auth | dict | None = field(default=None)
 
     @staticmethod
-    def _try_sse_or_streamable_http(url) -> tuple[McpTransport, str]:
+    async def _try_sse_or_streamable_http(url) -> tuple[McpTransport, str]:
         if url.endswith("/"):
             test_sse_url = f"{url}sse"
         else:
             test_sse_url = f"{url}/sse"
         try:
-            response = requests.request(method="HEAD", url=test_sse_url, timeout=5)
+            async with httpx.AsyncClient(timeout=5, follow_redirects=True) as client:
+                response = await client.head(test_sse_url)
             if response.status_code == 200:
                 return McpTransport.SSE, test_sse_url
-        except requests.RequestException:
-            # not a SSE endpoint or not reachable
+        except (httpx.HTTPError, httpx.InvalidURL):
+            # not a SSE endpoint, not reachable, or the URL cannot be probed
             pass
         return McpTransport.STREAMABLE_HTTP, f"{url}/mcp"
 
@@ -337,7 +338,8 @@ class MCPServer:
     @staticmethod
     def name_from_url(url: str) -> str:
         """Domain name from URL."""
-        return url.split("//")[-1].split("/")[0]
+        parsed = urlsplit(url if "://" in url else f"//{url}")
+        return parsed.netloc.rsplit("@", 1)[-1]
 
     def __post_init__(self):
         if not self.name:
@@ -356,7 +358,7 @@ class MCPServer:
         if self.transport:
             transport, url = self.transport, self.url
         else:
-            transport, url = self._try_sse_or_streamable_http(self.url)
+            transport, url = await self._try_sse_or_streamable_http(self.url)
         return await MCPConnection.init(
             url=url,
             transport=transport,
@@ -375,11 +377,9 @@ class MCPRegistry(dict[str, MCPServer]):
         super().__init__()
         for server_config in server_configs:
             if isinstance(server_config, str):
-                server_config = {
-                    "name": MCPServer.name_from_url(server_config),
-                    "url": server_config
-                }
-            self[server_config["name"]] = MCPServer(**server_config)
+                server_config = {"url": server_config}
+            mcp_server = MCPServer(**server_config)
+            self[mcp_server.name] = mcp_server
 
     def get(self, server_name: str) -> MCPServer:
         if server_name not in self:
@@ -389,26 +389,76 @@ class MCPRegistry(dict[str, MCPServer]):
     async def precache_tools(
         self,
         raise_errors: bool = False,
-        connect_timeout: int = 10,
-    ):
-        async def precache_server_tools(server_name):
+        connect_timeout: float = 10,
+        *,
+        return_errors: bool = False,
+        server_timeout: float | None = None,
+        server_names: Iterable[str] | None = None,
+    ) -> dict[str, Exception] | None:
+        """Refresh tools concurrently for the selected servers (all by default).
+
+        By default, log failures and return None. With return_errors=True, return
+        discovery exceptions keyed by server name instead of logging them. The
+        caller can read fresh tools from each successful server's tools attribute
+        even if the disk cache could not be written. With raise_errors=True,
+        propagate the first error. The two error modes are mutually exclusive.
+
+        server_timeout bounds transport detection, connection and tool discovery
+        per server in seconds. Cleanup has a separate timeout and only logs
+        warnings. connect_timeout is passed through to the MCP client.
+        """
+        if raise_errors and return_errors:
+            raise ValueError("raise_errors and return_errors are mutually exclusive")
+        errors: dict[str, Exception] = {}
+
+        async def refresh(mcp_server: MCPServer):
+            mcp_server.tools = Tools()
             conn = None
-            try:
-                conn = await self.get(server_name).connect(
-                    fetch_tools=True,
-                    use_cache=False,
-                    connect_timeout=connect_timeout,
+
+            async def discover():
+                nonlocal conn
+                conn = await mcp_server.connect(
+                    fetch_tools=False, use_cache=False, connect_timeout=connect_timeout
                 )
-                conn.update_tools_cache()
-            except Exception as e:  # pylint: disable=W0718
-                logging.error("Failed to precache tools for MCP server %s: %s", server_name, e)
-                if raise_errors:
-                    raise
+                return await conn.fetch_tools(use_cache=False)
+
+            try:
+                mcp_server.tools = await asyncio.wait_for(discover(), timeout=server_timeout)
+                try:
+                    conn.update_tools_cache()
+                except Exception as exc:  # pylint: disable=broad-exception-caught
+                    if raise_errors:
+                        raise
+                    logging.error(
+                        "Failed to cache tools for MCP server %s: %s",
+                        mcp_server.name,
+                        type(exc).__name__,
+                    )
             finally:
                 if conn is not None:
-                    await conn.close()
+                    try:
+                        await asyncio.wait_for(conn.close(), timeout=server_timeout)
+                    except Exception as exc:  # pylint: disable=broad-exception-caught
+                        logging.warning(
+                            "Failed to close MCP server %s: %s",
+                            mcp_server.name,
+                            type(exc).__name__,
+                        )
 
-        await asyncio.gather(*[precache_server_tools(srv) for srv in self.keys()])
+        async def precache_server_tools(server_name: str):
+            try:
+                await refresh(self.get(server_name))
+            except Exception as exc:  # pylint: disable=broad-exception-caught
+                if return_errors:
+                    errors[server_name] = exc
+                    return
+                logging.error("Failed to precache tools for MCP server %s: %s", server_name, exc)
+                if raise_errors:
+                    raise
+
+        names = self.keys() if server_names is None else dict.fromkeys(server_names)
+        await asyncio.gather(*(precache_server_tools(name) for name in names))
+        return errors if return_errors else None
 
     async def connect_to(
         self,
