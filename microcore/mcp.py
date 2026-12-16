@@ -1,10 +1,10 @@
 import asyncio
 import logging
 import datetime
-import re
 from typing import Iterable, Optional, Any, TYPE_CHECKING
 from dataclasses import dataclass, field
 from enum import Enum
+from urllib.parse import urlsplit
 
 import httpx
 import mcp.types
@@ -337,9 +337,9 @@ class MCPServer:
 
     @staticmethod
     def name_from_url(url: str) -> str:
-        """Host and port from URL, without credentials. Never fails on malformed URLs."""
-        netloc = re.split(r"[/?#]", url.split("://", 1)[-1], maxsplit=1)[0]
-        return netloc.rsplit("@", 1)[-1]
+        """Domain name from URL."""
+        parsed = urlsplit(url if "://" in url else f"//{url}")
+        return parsed.netloc.rsplit("@", 1)[-1]
 
     def __post_init__(self):
         if not self.name:
