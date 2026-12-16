@@ -156,3 +156,16 @@ async def test_transport_probe_falls_back_on_invalid_url():
         McpTransport.STREAMABLE_HTTP,
         f"{url}/mcp",
     )
+
+
+async def test_close_timeout_bounds_cleanup_separately(registry, caplog):
+    conn = registry["a"].connect.return_value
+    conn.close.side_effect = asyncio.Event().wait
+    started = asyncio.get_running_loop().time()
+    errors = await registry.precache_tools(
+        return_errors=True, server_timeout=5, close_timeout=0.1, server_names=["a"]
+    )
+    assert errors == {}
+    assert asyncio.get_running_loop().time() - started < 1
+    assert "ask" in registry["a"].tools
+    assert "Failed to close MCP server a" in caplog.text

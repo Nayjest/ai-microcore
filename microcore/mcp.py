@@ -394,6 +394,7 @@ class MCPRegistry(dict[str, MCPServer]):
         return_errors: bool = False,
         server_timeout: float | None = None,
         server_names: Iterable[str] | None = None,
+        close_timeout: float | None = None,
     ) -> dict[str, Exception] | None:
         """Refresh tools concurrently for the selected servers (all by default).
 
@@ -404,12 +405,15 @@ class MCPRegistry(dict[str, MCPServer]):
         propagate the first error. The two error modes are mutually exclusive.
 
         server_timeout bounds transport detection, connection and tool discovery
-        per server in seconds. Cleanup has a separate timeout and only logs
-        warnings. connect_timeout is passed through to the MCP client.
+        per server in seconds. Cleanup has a separate timeout, close_timeout
+        (server_timeout by default), and only logs warnings. connect_timeout is
+        passed through to the MCP client.
         """
         if raise_errors and return_errors:
             raise ValueError("raise_errors and return_errors are mutually exclusive")
         errors: dict[str, Exception] = {}
+        if close_timeout is None:
+            close_timeout = server_timeout
 
         async def refresh(mcp_server: MCPServer):
             mcp_server.tools = Tools()
@@ -437,7 +441,7 @@ class MCPRegistry(dict[str, MCPServer]):
             finally:
                 if conn is not None:
                     try:
-                        await asyncio.wait_for(conn.close(), timeout=server_timeout)
+                        await asyncio.wait_for(conn.close(), timeout=close_timeout)
                     except Exception as exc:  # pylint: disable=broad-exception-caught
                         logging.warning(
                             "Failed to close MCP server %s: %s",
