@@ -401,9 +401,8 @@ class MCPRegistry(dict[str, MCPServer]):
         By default, log failures and return None. With return_errors=True, return
         discovery exceptions keyed by server name instead of logging them. The
         caller can read fresh tools from each successful server's tools attribute
-        even if the disk cache could not be written. A failed server keeps the
-        tools from its last successful refresh. With raise_errors=True, propagate
-        the first error. The two error modes are mutually exclusive.
+        even if the disk cache could not be written. With raise_errors=True,
+        propagate the first error. The two error modes are mutually exclusive.
 
         server_timeout bounds transport detection, connection and tool discovery
         per server in seconds. Cleanup has a separate timeout, close_timeout
@@ -417,6 +416,7 @@ class MCPRegistry(dict[str, MCPServer]):
             close_timeout = server_timeout
 
         async def refresh(mcp_server: MCPServer):
+            mcp_server.tools = Tools()
             conn = None
 
             async def discover():

@@ -414,8 +414,7 @@ tools_by_server = asyncio.run(discover_tools())
 ```
 
 Pass `server_names=["docs", "search"]` to refresh only those servers. In that case,
-read results only for the requested names. Servers that failed or were not requested
-keep their previous tools.
+read results only for the requested names. Other servers keep their previous tools.
 `server_timeout` limits transport detection, connection and tool discovery together
 for each server. Closing the connection gets a separate `close_timeout`, which defaults
 to `server_timeout`.
