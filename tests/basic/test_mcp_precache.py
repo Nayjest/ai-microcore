@@ -32,7 +32,7 @@ async def test_return_original_errors_and_refresh_healthy_servers(registry, capl
 
     assert errors == {"a": first, "b": second}
     assert "SECRET" not in caplog.text
-    assert not registry["a"].tools
+    assert list(registry["a"].tools) == ["old"]
     conn.close.assert_awaited_once()
     conn.update_tools_cache.assert_not_called()
     registry["c"].connect.assert_awaited_once_with(
@@ -46,7 +46,7 @@ async def test_return_original_errors_and_refresh_healthy_servers(registry, capl
 
     registry["a"].connect.side_effect = None
     assert await registry.precache_tools(return_errors=True, server_names=["a"]) == {}
-    assert "ask" in registry["a"].tools
+    assert list(registry["a"].tools) == ["ask"]
 
 
 async def test_selection_and_local_cache_failure(registry, caplog):
