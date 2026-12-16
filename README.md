@@ -393,6 +393,39 @@ Tools can also be [Python functions](#python-functions-as-ai-tools) or be passed
 Tool calls are read the same way in all cases, see
 [Tool Calls and Finish Reason](https://github.com/Nayjest/ai-microcore/blob/main/doc/features/tool_calls.md).
 
+### Discovering tools across MCP servers
+
+After configuring `MCP_SERVERS`, call `precache_tools()` to fetch tool definitions
+concurrently. With `return_errors=True`, each failed server maps to its original
+exception. A server that returned an empty tool list still counts as a success.
+
+```python
+import asyncio
+from microcore import env
+
+async def discover_tools():
+    registry = env().mcp_registry
+    errors = await registry.precache_tools(return_errors=True, server_timeout=15)
+    for name, error in errors.items():
+        print(f"{name} discovery failed ({type(error).__name__})")
+    return {name: server.tools for name, server in registry.items() if name not in errors}
+
+tools_by_server = asyncio.run(discover_tools())
+```
+
+Pass `server_names=["docs", "search"]` to refresh only those servers. In that case,
+read results only for the requested names. Other servers keep their previous tools.
+`server_timeout` limits transport detection, connection and tool discovery together
+for each server. Closing the connection gets a separate `close_timeout`, which defaults
+to `server_timeout`.
+Cleanup failures only produce warnings and preserve the discovery result.
+`connect_timeout` sets the MCP client timeout. Use `server.tools` for fresh tools, since the
+disk cache can still contain results from an earlier run.
+
+By default, `precache_tools()` logs failures and returns `None`. To propagate the
+first error, use `raise_errors=True` on its own. Exception messages can contain
+credentials, so the example prints only the exception type.
+
 ## API providers and models support
 
 MicroCore supports major API providers via various chat completion / text completion APIs.
