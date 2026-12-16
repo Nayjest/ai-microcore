@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from microcore.mcp import MCPRegistry, Tool, Tools
+from microcore.mcp import MCPRegistry, MCPServer, Tool, Tools
 
 
 @pytest.fixture
@@ -102,9 +102,31 @@ def test_registry_accepts_unnamed_server_without_exposing_credentials():
     assert list(registry) == ["named", "b.example:123"]
 
 
-async def test_transport_probe_does_not_block_other_servers(registry, monkeypatch):
-    from microcore.mcp import MCPServer
+@pytest.mark.parametrize(
+    "url, name",
+    [
+        ("https://a.example/mcp", "a.example"),
+        ("https://a.example/x//y", "a.example"),
+        ("a.example:8001/mcp", "a.example:8001"),
+        ("http://[::1]:8001/mcp", "[::1]:8001"),
+        ("https://user:secret@a.example?token=secret", "a.example"),
+        ("http://[::1", "[::1"),
+        ("http://user:secret@[::1?token=secret", "[::1"),
+    ],
+)
+def test_name_from_url(url, name):
+    assert MCPServer.name_from_url(url) == name
 
+
+async def test_malformed_url_does_not_break_other_servers(registry):
+    servers = MCPRegistry(["https://good.example/mcp", "http://[::1"])
+    servers["good.example"].connect = registry["a"].connect
+    errors = await servers.precache_tools(return_errors=True, server_timeout=10)
+    assert list(errors) == ["[::1"]
+    assert "ask" in servers["good.example"].tools
+
+
+async def test_transport_probe_does_not_block_other_servers(registry, monkeypatch):
     probe_started = asyncio.Event()
     other_fetched = asyncio.Event()
 
@@ -149,7 +171,7 @@ async def test_close_failure_preserves_discovery_error_in_strict_mode(registry):
 
 
 async def test_transport_probe_falls_back_on_invalid_url():
-    from microcore.mcp import McpTransport, MCPServer
+    from microcore.mcp import McpTransport
 
     url = "http://[::1"
     assert await MCPServer._try_sse_or_streamable_http(url) == (
