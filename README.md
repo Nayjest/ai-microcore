@@ -387,6 +387,7 @@ MCP servers may also be predefined in configuration via `MCP_SERVERS` and access
 by name through `mcp_server(name)`. See working examples:
 [one-shot tool call](https://github.com/Nayjest/ai-microcore/blob/main/examples/mcp_1shot_deepwiki.py),
 [agent loop](https://github.com/Nayjest/ai-microcore/blob/main/examples/mcp_agent_loop.py),
+[Floo](https://github.com/Nayjest/ai-microcore/blob/main/examples/mcp_floo.py) (authenticated remote MCP server),
 [using MCP with various LLMs](https://github.com/Nayjest/ai-microcore/tree/main/examples/ask_various_llms_via_mcp).
 
 Tools can also be [Python functions](#python-functions-as-ai-tools) or be passed to the provider natively.
