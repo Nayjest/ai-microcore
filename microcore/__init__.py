@@ -242,4 +242,5 @@ __all__ = [
     # "wrappers",
 ]
 
-__version__ = "6.10.3"
+
+__version__ = "6.11.0"
