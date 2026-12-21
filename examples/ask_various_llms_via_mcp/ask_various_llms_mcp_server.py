@@ -2,8 +2,8 @@ import os, pathlib, fastmcp, dotenv, microcore as mc
 
 dotenv.load_dotenv(pathlib.Path(__file__).parent / '.env', override=True)
 configs = {  # See https://github.com/Nayjest/ai-microcore?tab=readme-ov-file#%EF%B8%8F-configuring
-    "gpt-6.2-astra": {
-        "model": "gpt-6.2-astra",
+    "gpt-6.3-astra": {
+        "model": "gpt-6.3-astra",
         "api_type": mc.ApiType.OPENAI,
         "api_key": os.getenv("OPENAI_API_KEY"),
         "api_base": "https://api.openai.com/v1",
