@@ -29,5 +29,5 @@ def test_existing_env_file_with_home_prefix(tmp_path, monkeypatch, mocker):
     llm = mocker.patch("microcore.llm")
 
     assert main(["test_llm", "~/.env", "hello"]) == 0
-    assert configure.call_args.kwargs["DOT_ENV_FILE"] == "~/.env"
+    assert configure.call_args.kwargs["DOT_ENV_FILE"] == str(tmp_path / ".env")
     llm.assert_called_once_with("hello")

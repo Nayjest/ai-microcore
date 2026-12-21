@@ -26,7 +26,7 @@ def test_llm(env_file: str, prompt: str = None) -> int:
             reason = "is not a file" if path.exists() else "does not exist"
             raise ValueError(f'File "{env_file}" {reason}')
         mc.configure(
-            DOT_ENV_FILE=env_file,
+            DOT_ENV_FILE=str(path),
             USE_LOGGING=mc.PRINT_STREAM,
         )
         answer = mc.llm(prompt or "What is the capital of France?")
