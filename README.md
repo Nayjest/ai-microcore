@@ -165,9 +165,11 @@ The `test-llm` command validates a configuration file against the live API:
 python -m microcore test-llm <.env-file> [<prompt>]
 ```
 
-It issues a single completion request; without a custom prompt, it asks for the capital of France
-and verifies the answer. Exit code `0` indicates success; `1` indicates a configuration error,
-request failure, or unexpected response.
+If the path is missing or points to a directory, the command prints the path and exits
+with code `1` before contacting the provider. With a valid configuration it sends one
+completion request. Without a custom prompt, it asks for the capital of France and
+verifies the answer. Exit code `0` indicates success and `1` indicates a configuration
+error, request failure, or unexpected response.
 
 ### Vector Databases
 
