@@ -455,6 +455,11 @@ Tested with the following services:
 
 And more via Google / Anthropic / OpenAI API.
 
+[TrustedRouter](https://trustedrouter.com/?utm_source=ai-microcore) is preconfigured too:
+set `LLM_API_PLATFORM=trustedrouter`, put its key in `LLM_API_KEY` (`OPENAI_API_KEY` is not used for it),
+and use any text model from its [public list](https://api.trustedrouter.com/v1/models?output_modalities=text) as `MODEL`,
+for example `google/gemini-3.5-flash`.
+
 ## Supported local language model APIs
 - HuggingFace [Transformers](https://huggingface.co/docs/transformers/index) (see configuration examples [here](https://github.com/Nayjest/ai-microcore/blob/main/tests/local/test_transformers.py)).
 - Command-line LLM tools (e.g. [`llm`](https://llm.datasette.io/), [`ollama`](https://ollama.com/), `claude`, `gemini`) via `ApiType.CLI` (see [Inference via a command-line tool](#inference-via-a-command-line-tool-cli)).

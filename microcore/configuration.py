@@ -429,7 +429,9 @@ class LLMConfig(
             self.LLM_API_KEY = self.LLM_API_KEY or self.ANTHROPIC_API_KEY
 
         elif self.LLM_API_TYPE == ApiType.OPENAI:
-            self.LLM_API_KEY = self.LLM_API_KEY or self.OPENAI_API_KEY
+            # A key for OpenAI stays with OpenAI: TrustedRouter needs its own in LLM_API_KEY
+            if self.LLM_API_PLATFORM != ApiPlatform.TRUSTEDROUTER:
+                self.LLM_API_KEY = self.LLM_API_KEY or self.OPENAI_API_KEY
             self.LLM_API_VERSION = self.LLM_API_VERSION or self.OPENAI_API_VERSION
         elif self.LLM_API_TYPE == ApiType.GOOGLE:
             self.LLM_API_KEY = self.LLM_API_KEY or self.GOOGLE_API_KEY

@@ -11,7 +11,7 @@ from openai.types import CompletionChoice, ImagesResponse
 from ..lm_client import BaseAIChatClient, BaseAsyncAIClient
 from ..message_types import TMsgContentPart, TMsgContent, ToolCall
 from ..configuration import Config, LLMConfigError
-from ..llm_backends import ApiType, ApiPlatform
+from ..llm_backends import ApiType, ApiPlatform, DEFAULT_HTTP_HEADERS
 from .._prepare_llm_args import prepare_prompt
 from ..types import BadAIAnswer, TPrompt
 from ..wrappers.llm_response_wrapper import (
@@ -210,6 +210,11 @@ class OpenAIClient(BaseAIChatClient):
                 "base_url": config.LLM_API_BASE,
                 **config.INIT_PARAMS,
             }
+            if headers := DEFAULT_HTTP_HEADERS.get(config.LLM_API_PLATFORM):
+                client_params["default_headers"] = {
+                    **headers,
+                    **client_params.get("default_headers", {}),
+                }
         if config.HTTP_HEADERS:
             if "default_headers" not in client_params:  # maybe set in INIT_PARAMS
                 client_params["default_headers"] = {}
