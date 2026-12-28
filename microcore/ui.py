@@ -5,11 +5,18 @@ This module provides a suite of helper functions for command-line interactions,
 handling colored output and robust user input prompting.
 """
 import os
+import select
+import sys
 from typing import Union
 
 from colorama import Fore, Style, init
 
 from .utils import is_notebook
+
+try:
+    import termios
+except ImportError:
+    termios = None
 
 
 def colors_disabled() -> bool:
@@ -87,6 +94,19 @@ def warning(*args, **kwargs):
     info(*args, color=Fore.YELLOW, **kwargs)
 
 
+def _read_answer(prompt: str) -> str:
+    """Keep queued lines from a terminal paste out of the next prompt."""
+    while True:
+        answer = input(prompt)
+        if termios is None or not sys.stdin.isatty() or not sys.stdout.isatty():
+            return answer
+        if not select.select([sys.stdin], [], [], 0)[0]:
+            return answer
+        # Reject the whole paste rather than accepting a truncated key or an unintended yes.
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)
+        error("Please enter one line at a time.")
+
+
 def ask_yn(
     msg: str,
     default: bool | None = None,
@@ -112,7 +132,7 @@ def ask_yn(
     msg += f"\n{reset}Type {magenta}[{yn}{magenta}]{reset_color}: "
     while True:
         try:
-            input_val = input(msg).lower().strip()
+            input_val = _read_answer(msg).lower().strip()
             if any(input_val.startswith(i) for i in [
                 "y", "si", "так", "да", "1", "+", "ok", "ja", "oui"
             ]):
@@ -187,7 +207,7 @@ def ask_choose(
     str_range += f"{reset}{magenta}]{reset}"
 
     while True:
-        i = input(f"{reset}{choice_prompt}{str_range}: ").strip()
+        i = _read_answer(f"{reset}{choice_prompt}{str_range}: ").strip()
         if not i and default is not None:
             warning("Using default choice:", str(default))
             return default
@@ -231,4 +251,4 @@ def ask(msg, question_style: str = DEFAULT_QUESTION_STYLE) -> str:
     msg = f"{question_style}{msg}{reset}" if question_style else msg
     if not msg.endswith(" "):
         msg += " "
-    return input(msg)
+    return _read_answer(msg)

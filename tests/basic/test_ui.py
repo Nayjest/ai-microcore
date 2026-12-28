@@ -59,3 +59,53 @@ def test_ask_yn_yes():
 def test_ask_yn_no():
     with patch("builtins.input", return_value="n"):
         assert ask_yn("Confirm?") is False
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Requires a POSIX terminal")
+def test_multiline_paste_cannot_confirm_next_prompt():
+    import pty
+    import select
+
+    def read_until(marker):
+        output = b""
+        while marker not in output:
+            assert select.select([master], [], [], 15)[0], output
+            output += os.read(master, 4096)
+
+    master, slave = pty.openpty()
+    script = (
+        "from microcore.ui import ask, ask_yn; " "print(ask('Model?'), ask_yn('Save?'))"
+    )
+    try:
+        with subprocess.Popen(
+            [sys.executable, "-c", script], stdin=slave, stdout=slave, stderr=slave
+        ) as process:
+            try:
+                os.write(master, b"partial\ny\n")
+                read_until(b"Please enter one line at a time.")
+                os.write(master, b"model\n")
+                read_until(b"Save?")
+                os.write(master, b"n\n")
+                read_until(b"model False")
+                assert process.wait(timeout=5) == 0
+            finally:
+                if process.poll() is None:
+                    process.kill()
+    finally:
+        os.close(master)
+        os.close(slave)
+
+
+def test_piped_answers_remain_separate():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from microcore.ui import ask; print(ask('A'), ask('B'))",
+        ],
+        input="first\nsecond\n",
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "first second" in result.stdout
