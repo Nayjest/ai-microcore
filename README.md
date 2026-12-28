@@ -78,6 +78,10 @@ There are a few options available for configuring microcore:
 -   Use a custom configuration file: `mc.configure(DOT_ENV_FILE='dev-config.ini')`
 -   Define OS environment variables
 
+With `INTERACTIVE_SETUP=True`, enter one answer per prompt. On POSIX terminals,
+if a paste queues multiple lines, setup asks for that answer again. Piped input
+still accepts one answer per line.
+
 For the full list of available configuration options, you may also check
 [`microcore/configuration.py`](https://github.com/Nayjest/ai-microcore/blob/main/microcore/configuration.py)
 (see the `LLMConfig` and `Config` dataclasses).
