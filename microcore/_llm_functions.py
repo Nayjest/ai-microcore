@@ -240,7 +240,7 @@ def llm(
     ):
         response: LLMResponse = load_cache(cache_name)
         response.from_file_cache = True
-        tries = 0
+        tries = retries
     else:
         tries = retries + 1
         while tries > 0:
@@ -348,7 +348,7 @@ async def allm(
     ):
         response: LLMResponse = load_cache(cache_name)
         response.from_file_cache = True
-        tries = 0
+        tries = retries
     else:
         tries = retries + 1
         while tries > 0:
