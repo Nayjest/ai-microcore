@@ -92,7 +92,11 @@ def _next_reply(_prompt, **_kwargs):
     return _replies.pop(0)
 
 
-def test_llm_retry_replaces_cached_response(setup, tmp_path, monkeypatch):
+@pytest.mark.parametrize("call", [mc.llm, mc.allm])
+@pytest.mark.parametrize("warm_cache", [False, True])
+async def test_llm_retry_replaces_cached_response(
+    setup, tmp_path, monkeypatch, call, warm_cache
+):
     monkeypatch.setattr(mc.storage, "custom_path", str(tmp_path))
     mc.configure(
         USE_DOT_ENV=False,
@@ -100,9 +104,13 @@ def test_llm_retry_replaces_cached_response(setup, tmp_path, monkeypatch):
         INFERENCE_FUNC=_next_reply,
     )
     _replies[:] = ["not json", '{"a": 1}']
+    if warm_cache:
+        assert mc.llm("question", file_cache=True) == "not json"
 
-    first = mc.llm("question", retries=1, parse_json=True, file_cache=True)
-    second = mc.llm("question", retries=1, parse_json=True, file_cache=True)
+    first = call("question", retries=1, parse_json=True, file_cache=True)
+    if call is mc.allm:
+        first = await first
+    second = mc.llm("question", parse_json=True, file_cache=True)
 
     assert first == second == {"a": 1}
     assert not _replies

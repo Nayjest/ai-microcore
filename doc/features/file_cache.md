@@ -12,6 +12,9 @@ to disk using pickle serialization.
 Built on top of microcore's file storage submodule, it offers automatic key generation,
 hierarchical organization, and straightforward cache management.
 
+With `parse_json=True`, both `llm` and `allm` can retry a cached reply that fails to parse.
+Each retry calls the model again and replaces the cache entry. The default is `retries=0`.
+
 ## Key Features
 
 - Automatic Key Generation:
