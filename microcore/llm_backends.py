@@ -119,6 +119,7 @@ class ApiPlatform(SafeStrEnum):
     COHERE = "cohere"
     TOGETHER_AI = "together_ai"
     OPENROUTER = "openrouter"
+    ATLASCLOUD = "atlascloud"
     PERPLEXITY = "perplexity"
 
     # Google
@@ -185,6 +186,7 @@ _API_PLATFORM_CUSTOM_LABELS: dict[ApiPlatform, str] = {
     ApiPlatform.GROQ: "GROQ",
     ApiPlatform.TOGETHER_AI: "Together AI",
     ApiPlatform.OPENROUTER: "OpenRouter",
+    ApiPlatform.ATLASCLOUD: "Atlas Cloud",
 }
 ANTHROPIC_API_PLATFORMS: list[ApiPlatform] = [ApiPlatform.ANTHROPIC]
 GOOGLE_API_PLATFORMS: list[ApiPlatform] = [
@@ -205,6 +207,7 @@ OPENAI_API_PLATFORMS: list[ApiPlatform] = [
     ApiPlatform.COHERE,
     ApiPlatform.TOGETHER_AI,
     ApiPlatform.OPENROUTER,
+    ApiPlatform.ATLASCLOUD,
     ApiPlatform.PERPLEXITY,
 ]
 API_PLATFORMS_BY_API_TYPE: dict[ApiType, list] = {
@@ -227,6 +230,7 @@ LLM_API_BASE_URLS = {
         ApiPlatform.COHERE: "https://api.cohere.ai/compatibility/v1",
         ApiPlatform.TOGETHER_AI: "https://api.together.xyz/v1",
         ApiPlatform.OPENROUTER: "https://openrouter.ai/api/v1",
+        ApiPlatform.ATLASCLOUD: "https://api.atlascloud.ai/v1",
         ApiPlatform.PERPLEXITY: "https://api.perplexity.ai",
     },
     ApiType.ANTHROPIC: {

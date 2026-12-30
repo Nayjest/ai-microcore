@@ -66,3 +66,15 @@ def test_empty_preset(monkeypatch):
     mc.configure(mc.presets.EMPTY)
     assert mc.config().LLM_API_TYPE == mc.ApiType.NONE
     assert mc.config().EMBEDDING_DB_TYPE == mc.EmbeddingDbType.NONE
+
+
+def test_atlascloud_platform_config(monkeypatch):
+    monkeypatch.setenv("USE_DOT_ENV", "")
+    cfg = Config(
+        LLM_API_KEY="123",
+        LLM_API_PLATFORM="atlascloud",
+        MODEL="deepseek-ai/deepseek-v4-flash",
+    )
+    assert cfg.LLM_API_TYPE == mc.ApiType.OPENAI
+    assert cfg.LLM_API_PLATFORM == mc.ApiPlatform.ATLASCLOUD
+    assert cfg.LLM_API_BASE == "https://api.atlascloud.ai/v1"
