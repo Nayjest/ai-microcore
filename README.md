@@ -74,7 +74,7 @@ There are a few options available for configuring microcore:
 
 -   Use `microcore.configure(**params)`
     <br>💡 <small>All configuration options appear in IDE autocompletion tooltips</small>
--   Create a `.env` file in your project root; examples: [basic.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.example), [Mistral Large.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.mistral.example), [Anthropic Claude.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.anthropic.example), [Gemini on Vertex AI.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.google-vertex-gemini.example), [Gemini on AI Studio.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.gemini.example)
+-   Create a `.env` file in your project root; examples: [basic.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.example), [Mistral Large.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.mistral.example), [Anthropic Claude.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.anthropic.example), [Gemini on Vertex AI.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.google-vertex-gemini.example), [Gemini on AI Studio.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.gemini.example), [Atlas Cloud.env](https://github.com/Nayjest/ai-microcore/blob/main/.env.atlascloud.example)
 -   Use a custom configuration file: `mc.configure(DOT_ENV_FILE='dev-config.ini')`
 -   Define OS environment variables
 
@@ -451,6 +451,7 @@ Tested with the following services:
 - [Fireworks](https://fireworks.ai)
 - [Together AI](https://www.together.ai/inference)
 - [OpenRouter](https://openrouter.ai/)
+- [Atlas Cloud](https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=ai-microcore)
 - [01.AI](https://www.01.ai/)
 
 And more via Google / Anthropic / OpenAI API.
