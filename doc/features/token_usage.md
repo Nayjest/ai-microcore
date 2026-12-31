@@ -40,7 +40,9 @@ async def main():
 ### Streaming with callbacks
 
 Streaming does not change anything: the response returned after the stream completes
-carries the final usage.
+carries the final usage. For Anthropic, each cumulative input, output or cache
+count in a `message_delta` replaces the previous count. Fields omitted from a
+delta retain their last reported values.
 
 ```python
 response = llm("Hi there", callback=lambda chunk: print(chunk, end=""))

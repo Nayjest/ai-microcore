@@ -262,6 +262,7 @@ llm('Hi there', callbacks=[
 
 Responses also carry a provider-agnostic `usage` dict (`response.usage`) with prompt, completion
 and total token counts, plus cache and reasoning breakdowns where available.
+Streamed responses include the latest counts reported by the provider.
 See [Token Usage](https://github.com/Nayjest/ai-microcore/blob/main/doc/features/token_usage.md).
 
 Tool calls requested by the model and the reason the generation stopped

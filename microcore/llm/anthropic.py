@@ -136,18 +136,22 @@ class _StreamFormatter:
 
 def _update_stream_usage(chunk, usage: dict) -> dict:
     if isinstance(chunk, MessageStartEvent):
-        msg_usage = chunk.message.usage
-        for key in (
-            "input_tokens",
-            "cache_read_input_tokens",
-            "cache_creation_input_tokens",
-        ):
-            val = getattr(msg_usage, key, None)
-            if val is not None:
-                usage[key] = val
+        counts = chunk.message.usage
     elif isinstance(chunk, MessageDeltaEvent):
-        if chunk.usage and chunk.usage.output_tokens is not None:
-            usage["output_tokens"] = chunk.usage.output_tokens
+        counts = chunk.usage
+    else:
+        return usage
+
+    # Delta counts are cumulative. Omitted fields keep their last reported value.
+    for key in (
+        "input_tokens",
+        "output_tokens",
+        "cache_read_input_tokens",
+        "cache_creation_input_tokens",
+    ):
+        val = getattr(counts, key, None)
+        if val is not None:
+            usage[key] = val
     return usage
 
 

@@ -196,7 +196,27 @@ def test_streaming_usage_attrs():
     }
 
 
-def test_anthropic_streaming_response_usage():
+@pytest.mark.parametrize(
+    "delta_counts,expected_input,expected_read,expected_write",
+    [
+        pytest.param({}, 11, 4, 2, id="output-only"),
+        pytest.param(
+            {
+                "input_tokens": 17,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 6,
+            },
+            17,
+            0,
+            6,
+            id="cumulative",
+        ),
+        pytest.param({"cache_read_input_tokens": 8}, 11, 8, 2, id="partial"),
+    ],
+)
+def test_anthropic_streaming_response_usage(
+    delta_counts, expected_input, expected_read, expected_write
+):
     start_usage = Usage(
         input_tokens=11,
         output_tokens=0,
@@ -216,7 +236,7 @@ def test_anthropic_streaming_response_usage():
         MessageDeltaEvent(
             type="message_delta",
             delta=Delta(stop_reason="end_turn", stop_sequence=None),
-            usage=MessageDeltaUsage(output_tokens=9),
+            usage=MessageDeltaUsage(output_tokens=9, **delta_counts),
         ),
     ]
 
@@ -224,19 +244,19 @@ def test_anthropic_streaming_response_usage():
     for chunk in chunks:
         usage = _update_stream_usage(chunk, usage)
     assert usage == {
-        "input_tokens": 11,
-        "cache_read_input_tokens": 4,
-        "cache_creation_input_tokens": 2,
+        "input_tokens": expected_input,
+        "cache_read_input_tokens": expected_read,
+        "cache_creation_input_tokens": expected_write,
         "output_tokens": 9,
     }
 
     response = _process_streamed_response(iter(chunks), [])
     assert response.usage == {
-        "prompt_tokens": 11,
+        "prompt_tokens": expected_input,
         "completion_tokens": 9,
-        "total_tokens": 20,
-        "cache_read_input_tokens": 4,
-        "cache_creation_input_tokens": 2,
+        "total_tokens": expected_input + 9,
+        "cache_read_input_tokens": expected_read,
+        "cache_creation_input_tokens": expected_write,
         "cache_included_in_prompt": False,
     }
 
